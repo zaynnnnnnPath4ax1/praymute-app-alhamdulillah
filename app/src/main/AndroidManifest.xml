@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Internet zaroori hai kyunki app Tailwind/Firebase CDN se load hota hai -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Masjid location detect karne ke liye -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Masjid-radius (geofence) auto-silent feature: app band/background mein bhi
+         circle ke andar-bahar detect karne ke liye Android 10+ par ye alag
+         permission chahiye ("Allow all the time" — user khud allow karta hai). -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
+    <!-- Android 13+ par notification dikhane ke liye -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Real phone ko Silent/DND mode mein daalne ke liye (yehi asli feature hai) -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- App ko background mein zinda rakhne ke liye (auto-silent feature ke liye zaroori) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- CORE FIX: Namaz ke exact time par bina fail hue Silent/Un-silent karne ke
+         liye — ye OS AlarmManager ko WebView/JS ke zinda hone par depend kiye
+         bina, guaranteed time par fire karne deta hai (Android 12+ par user se
+         ek-baar permission maangni padti hai, jo app khud request karti hai). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- Phone restart hone ke baad saare scheduled alarms Android khud cancel kar
+         deta hai — ye permission unhe dobara laga ne ke liye zaroori hai. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- OEM reliability fix: MIUI/ColorOS/Funtouch jaise phones battery-manager se
+         background alarms kill kar dete hain. Ye permission user se ek-baar
+         "battery optimization se exempt karo" poochne ke liye chahiye — standard
+         Android API hai, sab phones par safely kaam karta hai. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:theme="@style/Theme.PrayMute">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/Theme.PrayMute">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".PrayerMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Monitoring prayer times to automatically enable Do Not Disturb" />
+        </service>
+
+        <!-- Yehi asli "engine" hai jo exact Namaz time par Silent/Normal karta hai.
+             AlarmManager isko seedha OS se fire karta hai, app ke chalte/band
+             hone se koi farak nahi padta. -->
+        <receiver
+            android:name=".PrayerAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Phone restart hone ke baad sab alarms dobara laga deta hai. -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Masjid-radius (geofence) auto-silent ka "engine": Google Play services
+             location isko seedha OS se fire karta hai jab phone circle ke andar
+             aata/bahar jaata hai — app khuli ho ya na ho, dono mein kaam karta hai.
+             exported="true" isliye zaroori hai kyunki ye PendingIntent Play services
+             ke alag package se deliver hota hai. -->
+        <receiver
+            android:name=".GeofenceBroadcastReceiver"
+            android:exported="true" />
+    </application>
+
+</manifest>
